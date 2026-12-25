@@ -113,7 +113,7 @@ const pages = {
         <div class="row lab">${ic('cert')}${esc(provider)}<span>${esc(code)}</span></div>
         <h2>${esc(title)}</h2><p>${esc(description)}</p>
         <div class="cert-actions">
-          <a class="lnk" href="${esc(url)}" target="_blank" rel="noopener" aria-label="View ${esc(title)} in a new tab">View certification ↗</a>
+          <a class="lnk" href="${esc(url)}" target="_blank" rel="noopener" aria-label="View certification: ${esc(title)} in a new tab">View certification ↗</a>
           <button class="tog" data-v="certified" data-id="${code}" aria-label="Mark as certified: ${esc(title)}" aria-pressed="${!!S.certified[code]}"><span>Mark as certified</span><span>✓ Certified</span></button>
         </div>
       </article>`).join('')}</section>`;
