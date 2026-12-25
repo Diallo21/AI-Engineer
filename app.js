@@ -3,7 +3,7 @@
 const CARDS = [null];
 TOPICS.forEach((t, i) => { t.n = i + 1; t.ids = t.c.map(([q, a, x]) => CARDS.push({ q, a, x: x || {}, t }) - 1); });
 const KEY = 'llm-flash-cards-v1';
-let S = { m: {}, w: {}, sv: {}, look: 'dark', last: 1 };   // m: card -> 1 known, 2 review
+let S = { m: {}, w: {}, sv: {}, certified: {}, look: 'dark', last: 1 };   // m: card -> 1 known, 2 review
 try { S = Object.assign(S, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 
@@ -35,6 +35,7 @@ const I = {
   path: '<path d="M6 25c0-7 18-5 18-12S10 9 10 5"/><circle cx="6" cy="26" r="2.4"/><circle cx="10" cy="4" r="2.4"/>',
   mock: '<circle cx="15" cy="16" r="10"/><path d="M15 10v6l4 3M12 3h6"/>',
   vid: '<rect x="3" y="6" width="24" height="18" rx="4"/><path d="m13 11 6 4-6 4z"/>',
+  cert: '<circle cx="15" cy="11" r="9"/><path d="m10 19-2 9 7-4 7 4-2-9M11 11l3 3 5-6"/>',
   home: '<path d="M4 14 15 5l11 9v11H4z"/><path d="M12 25v-7h6v7"/>',
   find: '<circle cx="13" cy="13" r="8"/><path d="m19 19 7 7"/>',
   look: '<circle cx="15" cy="15" r="6"/><path d="M15 3v3m0 18v3M3 15h3m18 0h3M6.500 6.500l2 2m13 13 2 2m0-17-2 2m-13 13-2 2"/>',
@@ -85,16 +86,38 @@ const nav = () => { const sec = view === 'topic' ? TOPICS[cur - 1].s : -1;
   const link = (h, icon, t) => `<a class="tab ${view === h ? 'cur' : ''}" href="#${h}" ${view === h ? 'aria-current="page"' : ''}>${ic(icon)}<span>${t}</span></a>`;
   $('#side').innerHTML = `<a class="brand" href="#home"><svg viewBox="0 0 34 34" class="ln"><rect x="3" y="8" width="20" height="23" rx="4"/><path d="M10 8V6a3 3 0 0 1 3-3h15a3 3 0 0 1 3 3v17a3 3 0 0 1-3 3h-5M8 16h10M8 22h6"/></svg>AI Engineering Guide</a>${link('home', 'home', 'Home')}${link('find', 'find', 'Search all cards')}<hr>`
   + SECTIONS.map((s, i) => { const ids = secIds(i); return `<a class="tab ${sec === i ? 'cur' : ''}" href="#${s.id}">${art(i)}<span>${s.name}</span>${ring(known(ids), ids.length)}</a>` + (sec === i && secTopics(i).length > 1 ? `<div class="subs">${secTopics(i).map(t => `<a href="#topic-${t.n}" class="${t.n === cur ? 'cur' : ''}">${t.t}</a>`).join('')}</div>` : ''); }).join('')
-  + `<hr>${link('videos', 'vid', 'Video Library')}${link('path', 'path', 'Study Path')}${link('mock', 'mock', 'Mock Interview')}<button class="tab" id="look" style="text-align:left">${ic('look')}<span>${S.look === 'dark' ? 'Switch to light' : 'Switch to navy'}</span></button>`; };
+  + `<hr>${link('videos', 'vid', 'Video Library')}${link('certifications', 'cert', 'Certifications')}${link('path', 'path', 'Study Path')}${link('mock', 'mock', 'Mock Interview')}<button class="tab" id="look" style="text-align:left">${ic('look')}<span>${S.look === 'dark' ? 'Switch to light' : 'Switch to navy'}</span></button>`; };
 const menu = o => { document.body.classList.toggle('open', o); $('#menu').setAttribute('aria-expanded', o); };
 
 // ---------- pages ----------
+const CERTIFICATIONS = [
+  ['GitHub', 'GH-600', 'GitHub Certified: Agentic AI Developer', 'Deploy and manage AI agents in software development workflows on GitHub.', 'https://learn.microsoft.com/en-us/credentials/certifications/agentic-ai-developer/?practice-assessment-type=certification'],
+  ['Microsoft', 'AI-103', 'Microsoft Certified: Azure AI Apps and Agents Developer Associate', 'Build and deploy AI applications and agents on Azure.', 'https://learn.microsoft.com/en-us/credentials/certifications/azure-ai-apps-and-agents-developer-associate/?practice-assessment-type=certification'],
+  ['Microsoft', 'AI-901', 'Microsoft Certified: Azure AI Fundamentals', 'Explore machine learning, generative AI and Azure AI services.', 'https://learn.microsoft.com/en-us/credentials/certifications/azure-ai-fundamentals/'],
+  ['Microsoft', 'AI-300', 'Microsoft Certified: Machine Learning Operations Engineer Associate', 'Automate training, deployment and monitoring for machine learning and generative AI systems.', 'https://learn.microsoft.com/en-us/credentials/certifications/operationalizing-machine-learning-and-generative-ai-solutions/?practice-assessment-type=certification'],
+  ['Microsoft', 'AI-500', 'Microsoft Certified: Multi-Agent AI Solutions Expert', 'Design and orchestrate solutions that coordinate multiple AI agents.', 'https://learn.microsoft.com/en-us/credentials/certifications/multi-agent-ai-solutions-expert/'],
+  ['LangChain Academy', 'LCAE', 'LangChain Certified Agent Engineer', 'Build, evaluate and deploy agents across the agent development lifecycle.', 'https://academy.langchain.com/pages/certifications-lcae'],
+  ['EC-Council', 'CRAGE', 'Certified Responsible AI Governance & Ethics', 'Manage AI risk, governance and ethical decisions throughout the AI lifecycle.', 'https://www.eccouncil.org/ai-courses/certified-responsible-ai-governance-ethics-crage-north-america/'],
+  ['EC-Council', 'COASP', 'Certified Offensive AI Security Professional', 'Explore security risks and safeguards for language models and AI agents.', 'https://www.eccouncil.org/ai-courses/certified-offensive-ai-security-professional-coasp-north-america/']
+];
 const foot = '<footer>Progress is saved in this browser only. Answers come from your notebook pages, with corrections and additions marked on the card.</footer>';
 const pages = {
   home() { const k = known(Object.keys(S.m).map(Number)), started = Object.keys(S.m).length;
     main.innerHTML = `<section class="hero"><div><h1>Master LLMs With <em>Confidence.</em></h1><p>190 interview questions in 19 short topics. Flip a card, mark what you know, and let the hard ones come back.</p><div class="row"><a class="btn on" href="#topic-${S.last}">${started ? 'Continue: ' + TOPICS[S.last - 1].t : 'Start with the fundamentals'}</a><a class="btn" href="#security">Go to Security</a></div></div>${hero()}</section>
     <section><h2>${started ? `${k} of 190 cards known` : 'Pick a section'}</h2><div class="secs">${SECTIONS.map((s, i) => `<a class="sec" href="#${s.id}">${art(i)}<h3>${s.name}</h3><p>${s.blurb}</p>${bar(known(secIds(i)), secIds(i).length)}</a>`).join('')}</div></section>
-    <section class="duo"><a href="#path"><h3>Study Path</h3><p>Watch one video, flip ten cards, retry the ones you missed.</p></a><a href="#mock"><h3>Mock Interview</h3><p>Random questions with a timer. Answer out loud, then check yourself.</p></a><a href="#videos"><h3>Video Library</h3><p>${VIDEOS.length} lessons from Karpathy, 3Blue1Brown, Stanford and others.</p></a></section>${foot}`; },
+    <section class="duo"><a href="#path"><h3>Study Path</h3><p>Watch one video, flip ten cards, retry the ones you missed.</p></a><a href="#mock"><h3>Mock Interview</h3><p>Random questions with a timer. Answer out loud, then check yourself.</p></a><a href="#videos"><h3>Video Library</h3><p>${VIDEOS.length} lessons from Karpathy, 3Blue1Brown, Stanford and others.</p></a><a href="#certifications"><h3>Certifications</h3><p>Explore ${CERTIFICATIONS.length} credentials in AI engineering, governance and security.</p></a></section>${foot}`; },
+
+  certifications() {
+    main.innerHTML = `<section class="head"><h1>Certifications</h1><p class="mute">Open a certification in a new tab or mark a badge you’ve earned. Your selections are saved in this browser only.</p></section>
+      <section class="certs">${CERTIFICATIONS.map(([provider, code, title, description, url]) => `<article class="sec cert">
+        <div class="row lab">${ic('cert')}${esc(provider)}<span>${esc(code)}</span></div>
+        <h2>${esc(title)}</h2><p>${esc(description)}</p>
+        <div class="cert-actions">
+          <a class="lnk" href="${esc(url)}" target="_blank" rel="noopener" aria-label="View certification: ${esc(title)} in a new tab">View certification ↗</a>
+          <button class="tog" data-v="certified" data-id="${code}" aria-label="Toggle certification: ${esc(title)}" aria-pressed="${!!S.certified[code]}"><span>Mark as certified</span><span>✓ Certified</span></button>
+        </div>
+      </article>`).join('')}</section>`;
+  },
 
   topic(at) { const t = TOPICS[cur - 1]; S.last = cur; save(); D = { ids: t.ids, q: [...t.ids], i: 0, back: false, browse: D?.browse && !at, res: {} }; if (at) D.i = t.ids.indexOf(at);
     const vs = VIDEOS.filter(v => v[5].includes(cur));
