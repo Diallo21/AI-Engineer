@@ -56,14 +56,19 @@ const hero = () => {
 // ---------- answers ----------
 const FIG = {
   attn: '<div class="fx">Attention(Q, K, V) = softmax<span style="font-size:1.6em;vertical-align:middle">(</span><span class="fr"><b>QKᵀ</b><b>√dₖ</b></span><span style="font-size:1.6em;vertical-align:middle">)</span>V</div>',
-  arch: '<table class="cmp"><thead><tr><th>Model</th><th>Architecture</th><th>Main use</th></tr></thead><tbody><tr><td><b>GPT</b></td><td>Decoder-only</td><td>Text generation: chat, writing</td></tr><tr><td><b>BERT</b></td><td>Encoder-only</td><td>Text understanding: classification</td></tr><tr><td><b>T5</b></td><td>Encoder-decoder</td><td>Text-to-text: translate, summarize</td></tr><tr><td><b>Llama</b></td><td>Decoder-only</td><td>General purpose, open weights: chat, coding</td></tr></tbody></table>',
+  arch: '<table class="cmp"><thead><tr><th>Model</th><th>Architecture</th><th>Main use</th><th>Pre-training objective</th></tr></thead><tbody><tr><td><b>GPT</b></td><td>Decoder-only</td><td>Text generation: chat, writing</td><td>Next-token prediction</td></tr><tr><td><b>BERT</b></td><td>Encoder-only</td><td>Text understanding: classification</td><td>Masked language modeling</td></tr><tr><td><b>T5</b></td><td>Encoder-decoder</td><td>Text-to-text: translate, summarize</td><td>Span corruption</td></tr><tr><td><b>Llama</b></td><td>Decoder-only</td><td>General purpose, open weights: chat, coding</td><td>Next-token prediction</td></tr></tbody></table>',
   temp: `<div class="tmp" role="img" aria-label="Low temperature concentrates probability on one token. High temperature spreads it out."><div><div>${[92, 14, 7, 3].map(h => `<i style="height:${h}%"></i>`).join('')}</div>Low T: one clear favorite</div><div><div>${[52, 42, 34, 27].map(h => `<i style="height:${h}%"></i>`).join('')}</div>High T: more even odds</div></div>`,
   quant: `<div class="qz" role="img" aria-label="Bits per weight: 32, 8 and 4">${[['32-bit', 100], ['8-bit', 25], ['4-bit', 12.500]].map(([l, w]) => `<div>${l}<i style="width:${w}%"></i></div>`).join('')}</div>`
 };
-const note = (label, text) => `<details class="note"><summary>${label}</summary><p>${esc(text)}</p></details>`;
+const note = (label, text, src) => {
+  const links = (src || []).filter(x => {
+    try { return new URL(x.u).protocol === 'https:'; } catch { return false; }
+  });
+  return `<details class="note"><summary>${label}</summary><p>${esc(text)}</p>${links.length ? `<ul class="note-src">${links.map(x => `<li><a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.t)}</a></li>`).join('')}</ul>` : ''}</details>`;
+};
 const answer = c => (c.x.flow ? `<ol class="flow">${c.x.flow.map(s => `<li><span>${esc(s)}</span></li>`).join('')}</ol>` : '') + (c.x.fig ? FIG[c.x.fig] : '')
   + (c.a.length ? `<ul>${c.a.map(l => `<li>${md(l)}</li>`).join('')}</ul>` : '')
-  + (c.x.d ? note('Go deeper (added for interviews)', c.x.d) : '') + (c.x.f ? note('Changed from your notebook', c.x.f) : '')
+  + (c.x.d ? note('Go deeper (added for interviews)', c.x.d, c.x.src) : '') + (c.x.f ? note('Changed from your notebook', c.x.f) : '')
   + (c.x.r ? `<p class="rel">Related: ${c.x.r.map(n => `<a href="#card-${n}">Q${n}</a>`).join(' ')}</p>` : '');
 const item = (n, open, hl) => { const c = CARDS[n]; let q = esc(c.q); if (hl) q = q.replace(new RegExp(`(${esc(hl).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})(?![^&]*;)`, 'ig'), '<mark>$1</mark>');
   return `<details class="it" ${open ? 'open' : ''}><summary><small>Q${n}</small><span>${q}</span>${S.m[n] === 1 ? ic('ok') : ic('down')}</summary><div class="ans">${answer(c)}</div></details>`; };
@@ -78,7 +83,7 @@ const video = v => { const [id, title, by, len, lvl, ts, why] = v, u = `https://
 let view = 'home', cur = 1;
 const nav = () => { const sec = view === 'topic' ? TOPICS[cur - 1].s : -1;
   const link = (h, icon, t) => `<a class="tab ${view === h ? 'cur' : ''}" href="#${h}" ${view === h ? 'aria-current="page"' : ''}>${ic(icon)}<span>${t}</span></a>`;
-  $('#side').innerHTML = `<a class="brand" href="#home"><svg viewBox="0 0 34 34" class="ln"><rect x="3" y="8" width="20" height="23" rx="4"/><path d="M10 8V6a3 3 0 0 1 3-3h15a3 3 0 0 1 3 3v17a3 3 0 0 1-3 3h-5M8 16h10M8 22h6"/></svg>LLM Flash Cards</a>${link('home', 'home', 'Home')}${link('find', 'find', 'Search all cards')}<hr>`
+  $('#side').innerHTML = `<a class="brand" href="#home"><svg viewBox="0 0 34 34" class="ln"><rect x="3" y="8" width="20" height="23" rx="4"/><path d="M10 8V6a3 3 0 0 1 3-3h15a3 3 0 0 1 3 3v17a3 3 0 0 1-3 3h-5M8 16h10M8 22h6"/></svg>AI Engineering Guide</a>${link('home', 'home', 'Home')}${link('find', 'find', 'Search all cards')}<hr>`
   + SECTIONS.map((s, i) => { const ids = secIds(i); return `<a class="tab ${sec === i ? 'cur' : ''}" href="#${s.id}">${art(i)}<span>${s.name}</span>${ring(known(ids), ids.length)}</a>` + (sec === i && secTopics(i).length > 1 ? `<div class="subs">${secTopics(i).map(t => `<a href="#topic-${t.n}" class="${t.n === cur ? 'cur' : ''}">${t.t}</a>`).join('')}</div>` : ''); }).join('')
   + `<hr>${link('videos', 'vid', 'Video Library')}${link('path', 'path', 'Study Path')}${link('mock', 'mock', 'Mock Interview')}<button class="tab" id="look" style="text-align:left">${ic('look')}<span>${S.look === 'dark' ? 'Switch to light' : 'Switch to navy'}</span></button>`; };
 const menu = o => { document.body.classList.toggle('open', o); $('#menu').setAttribute('aria-expanded', o); };
